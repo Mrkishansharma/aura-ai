@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA — AI Assistant</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
+
+  <!-- Tailwind via CDN (no build step needed) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Enable class-based dark mode and custom brand color
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:  '#f0f2ff',
+              100: '#e3e7ff',
+              200: '#cbd2ff',
+              300: '#a7b1ff',
+              400: '#8088ff',
+              500: '#667eea',
+              600: '#5a66d8',
+              700: '#4c53b8',
+              800: '#3f4595',
+              900: '#363a77',
+            },
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.25s ease-out',
+            'slide-up': 'slideUp 0.3s ease-out',
+            'pulse-soft': 'pulseSoft 1.5s ease-in-out infinite',
+            'typing': 'typing 1.4s infinite',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: 0, transform: 'translateY(6px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' },
+            },
+            slideUp: {
+              '0%': { opacity: 0, transform: 'translateY(20px)' },
+              '100%': { opacity: 1, transform: 'translateY(0)' },
+            },
+            pulseSoft: {
+              '0%, 100%': { opacity: 0.6 },
+              '50%': { opacity: 1 },
+            },
+            typing: {
+              '0%, 60%, 100%': { transform: 'translateY(0)' },
+              '30%': { transform: 'translateY(-6px)' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Markdown + syntax highlight -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css" id="hljs-light" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" id="hljs-dark" disabled />
+
+  <!-- Static version tag. Bump manually after editing CSS/JS, or set
+       Cache-Control: no-cache in the server (already done in server/main.py). -->
+  <link rel="stylesheet" href="./styles.css?v=2" />
+</head>
+
+<body class="h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased overflow-hidden">
+
+  <div class="flex h-screen w-screen overflow-hidden">
+
+    <!-- ═══════════════════════════════════════════════════ SIDEBAR ═════ -->
+    <aside id="sidebar"
+           class="hidden md:flex w-72 lg:w-80 shrink-0 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm">
+
+      <!-- Logo + status -->
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white text-xl shadow-lg shadow-brand-500/30">🧠</div>
+          <div>
+            <h1 class="text-xl font-bold bg-gradient-to-r from-brand-500 to-purple-600 bg-clip-text text-transparent">AURA</h1>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider">Local AI · Private</p>
+          </div>
+        </div>
+        <div id="status-bar" class="mt-3 flex items-center gap-2 text-xs"></div>
+      </div>
+
+      <!-- Scrollable content -->
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-5 scrollbar-thin">
+
+        <!-- Persona selector -->
+        <section>
+          <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Persona</label>
+          <select id="role-select" class="mt-1.5 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition"></select>
+          <p id="role-style" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 italic"></p>
+        </section>
+
+        <!-- Voice toggles -->
+        <section class="space-y-2">
+          <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Voice</label>
+          <label class="flex items-center justify-between text-sm cursor-pointer px-2 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <span>Voice input</span>
+            <input type="checkbox" id="voice-enabled" class="toggle" />
+          </label>
+          <label class="flex items-center justify-between text-sm cursor-pointer px-2 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <span>Auto-speak replies</span>
+            <input type="checkbox" id="auto-speak" class="toggle" />
+          </label>
+        </section>
+
+        <!-- Conversations -->
+        <section>
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Conversations</label>
+            <button id="new-conv-btn" type="button"
+                    class="text-xs px-2 py-1 rounded-md bg-brand-500 hover:bg-brand-600 text-white font-medium transition shadow-sm shadow-brand-500/30">
+              + New
+            </button>
+          </div>
+          <div id="conversations" class="mt-2 space-y-1 max-h-72 overflow-y-auto scrollbar-thin pr-1"></div>
+        </section>
+
+        <!-- Collapsible: Upload document -->
+        <details class="group">
+          <summary class="cursor-pointer text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider select-none flex items-center justify-between">
+            <span>📄 Upload document</span>
+            <span class="text-slate-400 group-open:rotate-180 transition">▾</span>
+          </summary>
+          <div class="mt-2">
+            <input type="file" id="doc-upload" accept=".pdf,.docx,.doc,.txt"
+                   class="w-full text-xs file:mr-2 file:px-2 file:py-1 file:rounded-md file:border-0 file:bg-brand-500 file:text-white file:text-xs file:cursor-pointer hover:file:bg-brand-600 cursor-pointer" />
+            <p class="text-[10px] text-slate-400 mt-1">PDF · DOCX · TXT — chunked & embedded for RAG</p>
+          </div>
+        </details>
+
+        <!-- Collapsible: Profile -->
+        <details class="group">
+          <summary class="cursor-pointer text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider select-none flex items-center justify-between">
+            <span>🧬 What AURA knows</span>
+            <span class="text-slate-400 group-open:rotate-180 transition">▾</span>
+          </summary>
+          <div class="mt-2 space-y-2">
+            <div id="profile-text" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-h-40 overflow-y-auto scrollbar-thin"></div>
+            <button id="rebuild-profile-btn" type="button" class="w-full text-xs py-1.5 rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition">🔄 Rebuild profile</button>
+          </div>
+        </details>
+
+        <!-- Collapsible: Models -->
+        <details class="group">
+          <summary class="cursor-pointer text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider select-none flex items-center justify-between">
+            <span>📦 Models</span>
+            <span class="text-slate-400 group-open:rotate-180 transition">▾</span>
+          </summary>
+          <div id="models-list" class="mt-2 space-y-1 font-mono text-[11px]"></div>
+        </details>
+
+      </div>
+
+      <!-- Theme toggle -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800">
+        <button id="theme-toggle" type="button" class="w-full flex items-center justify-center gap-2 text-xs py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300">
+          <span class="theme-icon-light">☀️ Light mode</span>
+          <span class="theme-icon-dark hidden">🌙 Dark mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ═══════════════════════════════════════════════════ CHAT AREA ═══ -->
+    <main class="flex-1 flex flex-col min-w-0 relative">
+
+      <!-- Header bar -->
+      <header class="shrink-0 px-4 md:px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm flex items-center justify-between">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="sidebar-toggle" type="button" class="md:hidden text-xl">☰</button>
+          <div class="min-w-0">
+            <h2 id="header-title" class="text-base font-semibold truncate flex items-center gap-2">
+              <span id="header-icon">🤖</span>
+              <span id="header-name">Personal Assistant</span>
+            </h2>
+            <p id="header-style" class="text-xs text-slate-500 dark:text-slate-400 truncate">Your local AI assistant</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="image-gen-toggle" type="button" class="px-3 py-1.5 text-xs rounded-lg bg-gradient-to-br from-pink-500 to-purple-600 text-white font-medium hover:shadow-lg hover:shadow-purple-500/40 transition">
+            🎨 Generate image
+          </button>
+        </div>
+      </header>
+
+      <!-- Image generation panel (hidden by default) -->
+      <div id="image-gen-panel" class="hidden shrink-0 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 animate-slide-up">
+        <div class="max-w-3xl mx-auto space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold">🎨 Generate Image · Stable Diffusion (local)</h3>
+            <button id="image-gen-close" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-lg leading-none">×</button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">First run downloads ~4 GB. GPU: ~30s · CPU: several minutes.</p>
+          <input id="gen-prompt" type="text" placeholder="a serene mountain lake at golden hour, photorealistic"
+                 class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50" />
+          <input id="gen-negative" type="text" placeholder="Negative prompt (optional): blurry, low quality"
+                 class="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50" />
+          <div class="flex items-center gap-3">
+            <label class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2 flex-1">
+              Steps: <span id="gen-steps-value" class="font-mono">20</span>
+              <input id="gen-steps" type="range" min="10" max="50" step="5" value="20" class="flex-1" />
+            </label>
+            <button id="gen-submit" type="button"
+                    class="px-4 py-2 rounded-lg bg-gradient-to-br from-pink-500 to-purple-600 text-white font-medium text-sm hover:shadow-lg hover:shadow-purple-500/40 transition disabled:opacity-50 disabled:cursor-not-allowed">
+              Generate
+            </button>
+          </div>
+          <div id="gen-output" class="hidden"></div>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div id="messages" class="flex-1 overflow-y-auto px-4 md:px-6 py-6 scrollbar-thin">
+        <div id="messages-inner" class="max-w-3xl mx-auto space-y-5">
+          <!-- Empty state -->
+          <div id="empty-state" class="flex flex-col items-center justify-center text-center py-20 opacity-80">
+            <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-4xl shadow-xl shadow-brand-500/30 mb-4">🧠</div>
+            <h3 class="text-xl font-semibold mb-2">Hello! I'm AURA</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md">Ask me anything. I remember our conversations, read your documents, search the web, see images, and can even generate them.</p>
+            <div class="mt-6 grid grid-cols-2 gap-2 max-w-md w-full">
+              <button type="button" class="suggestion-chip">💡 Give me a creative idea</button>
+              <button type="button" class="suggestion-chip">🔬 Explain a complex topic</button>
+              <button type="button" class="suggestion-chip">📝 Help me write something</button>
+              <button type="button" class="suggestion-chip">🎨 Brainstorm with me</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending image preview / voice status bar -->
+      <div id="status-strip" class="shrink-0 max-w-3xl mx-auto w-full px-4 md:px-6"></div>
+
+      <!-- Input area -->
+      <div class="shrink-0 px-4 md:px-6 pb-4 pt-1">
+        <div class="max-w-3xl mx-auto">
+          <div class="relative flex items-end gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-2 shadow-lg shadow-black/5 focus-within:ring-2 focus-within:ring-brand-500/40 transition">
+            <button id="attach-btn" type="button" class="icon-btn" title="Attach image">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+            </button>
+            <input type="file" id="image-attach-input" accept="image/*" class="hidden" />
+
+            <button id="voice-btn" type="button" class="icon-btn hidden" title="Hold / click to record">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-14 0m7 7v4m-4 0h8m-8-18a4 4 0 118 0v6a4 4 0 11-8 0V4z"/></svg>
+            </button>
+
+            <textarea id="msg-input" rows="1" placeholder="Talk to AURA…"
+                      class="flex-1 bg-transparent outline-none resize-none py-2 px-1 text-sm max-h-48 leading-relaxed"></textarea>
+
+            <button id="send-btn" type="button"
+                    class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 text-white flex items-center justify-center hover:shadow-lg hover:shadow-brand-500/40 transition disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Send">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 dark:text-slate-500 text-center mt-2">
+            <kbd class="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">Enter</kbd> to send · <kbd class="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded">Shift+Enter</kbd> new line
+          </p>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toasts" class="fixed bottom-5 right-5 flex flex-col gap-2 z-50 pointer-events-none"></div>
+
+  <!-- Mobile sidebar overlay -->
+  <div id="sidebar-overlay" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-40 md:hidden"></div>
+
+  <!-- Plain static script tag so init() runs before DOMContentLoaded fires.
+       Note: dynamic injection would miss the DOMContentLoaded event. -->
+  <script src="./app.js?v=2"></script>
+</body>
+</html>

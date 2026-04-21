@@ -1,0 +1,29 @@
+version: "3.9"
+
+services:
+  aura-server:
+    build: .
+    container_name: aura-server
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./.env:/app/.env
+    environment:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  aura-ui:
+    image: python:3.11-slim
+    container_name: aura-ui
+    working_dir: /app
+    command: bash -c "pip install streamlit requests --quiet && streamlit run ui/app.py --server.port=8501 --server.address=0.0.0.0"
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app
+    depends_on:
+      - aura-server
+    restart: unless-stopped

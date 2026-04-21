@@ -1,0 +1,518 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   AURA — Custom styles (layered on top of Tailwind CDN)
+
+   Covers pieces Tailwind alone can't do cleanly:
+   - Chat bubble markdown styling
+   - Animated typing dots
+   - Custom toggle switches
+   - Thin scrollbars
+   - Markdown content rendering (prose)
+   - Subtle glassmorphism background
+   ═══════════════════════════════════════════════════════════════════════ */
+
+
+/* ── Background: soft gradient pattern ──────────────────────────────── */
+body {
+  background-image:
+    radial-gradient(at 15% 10%, rgba(102, 126, 234, 0.08) 0, transparent 50%),
+    radial-gradient(at 85% 90%, rgba(147, 51, 234, 0.06) 0, transparent 50%);
+  background-attachment: fixed;
+}
+.dark body {
+  background-image:
+    radial-gradient(at 15% 10%, rgba(102, 126, 234, 0.12) 0, transparent 50%),
+    radial-gradient(at 85% 90%, rgba(147, 51, 234, 0.08) 0, transparent 50%);
+}
+
+
+/* ── Thin scrollbars ────────────────────────────────────────────────── */
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 3px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.3); }
+.dark .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); }
+.dark .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
+
+
+/* ── Toggle switch (checkbox styled) ────────────────────────────────── */
+.toggle {
+  appearance: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.toggle::before {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.toggle:checked {
+  background: linear-gradient(135deg, #667eea, #9333ea);
+}
+.toggle:checked::before { transform: translateX(14px); }
+.dark .toggle { background: #334155; }
+
+
+/* ── Suggestion chips (empty state) ─────────────────────────────────── */
+.suggestion-chip {
+  padding: 0.6rem 1rem;
+  border-radius: 0.75rem;
+  background: white;
+  border: 1px solid rgb(226 232 240);
+  font-size: 0.8125rem;
+  text-align: left;
+  transition: all 0.15s;
+  cursor: pointer;
+}
+.suggestion-chip:hover {
+  background: rgb(248 250 252);
+  border-color: rgb(102 126 234 / 0.4);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+}
+.dark .suggestion-chip {
+  background: rgb(30 41 59);
+  border-color: rgb(51 65 85);
+  color: rgb(226 232 240);
+}
+.dark .suggestion-chip:hover {
+  background: rgb(51 65 85);
+  border-color: rgb(102 126 234 / 0.6);
+}
+
+
+/* ── Icon buttons in the input bar ──────────────────────────────────── */
+.icon-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(100 116 139);
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.icon-btn:hover {
+  background: rgb(241 245 249);
+  color: rgb(30 41 59);
+}
+.dark .icon-btn { color: rgb(148 163 184); }
+.dark .icon-btn:hover {
+  background: rgb(51 65 85);
+  color: rgb(226 232 240);
+}
+.icon-btn.recording {
+  background: rgb(239 68 68);
+  color: white;
+  animation: pulseSoft 1.2s ease-in-out infinite;
+}
+.icon-btn.active {
+  background: rgb(102 126 234 / 0.15);
+  color: rgb(102 126 234);
+}
+
+
+/* ── Conversation list items ────────────────────────────────────────── */
+.conv-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  transition: background 0.15s;
+  border: 1px solid transparent;
+}
+.conv-item:hover { background: rgb(241 245 249); }
+.conv-item.active {
+  background: rgb(102 126 234 / 0.1);
+  border-color: rgb(102 126 234 / 0.3);
+  color: rgb(76 83 184);
+  font-weight: 500;
+}
+.dark .conv-item:hover { background: rgb(51 65 85); }
+.dark .conv-item.active {
+  background: rgb(102 126 234 / 0.2);
+  border-color: rgb(102 126 234 / 0.5);
+  color: rgb(167 177 255);
+}
+.conv-item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-item .delete {
+  opacity: 0;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.3rem;
+  transition: opacity 0.15s, background 0.15s;
+  font-size: 0.75rem;
+}
+.conv-item:hover .delete { opacity: 0.6; }
+.conv-item .delete:hover {
+  opacity: 1;
+  background: rgb(239 68 68 / 0.15);
+  color: rgb(239 68 68);
+}
+
+
+/* ── Chat message bubbles ───────────────────────────────────────────── */
+.msg {
+  display: flex;
+  gap: 0.75rem;
+  animation: fadeIn 0.25s ease-out;
+}
+.msg-avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.1rem;
+}
+.msg-user .msg-avatar {
+  background: linear-gradient(135deg, #667eea, #9333ea);
+  color: white;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+.msg-assistant .msg-avatar {
+  background: rgb(241 245 249);
+  border: 1px solid rgb(226 232 240);
+}
+.dark .msg-assistant .msg-avatar {
+  background: rgb(30 41 59);
+  border-color: rgb(51 65 85);
+}
+
+.msg-body { flex: 1; min-width: 0; padding-top: 0.35rem; }
+.msg-role {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgb(100 116 139);
+  margin-bottom: 0.25rem;
+}
+.dark .msg-role { color: rgb(148 163 184); }
+
+.msg-content {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: rgb(30 41 59);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.dark .msg-content { color: rgb(226 232 240); }
+
+
+/* ── Markdown prose inside messages ─────────────────────────────────── */
+.msg-content p { margin: 0.5rem 0; }
+.msg-content p:first-child { margin-top: 0; }
+.msg-content p:last-child { margin-bottom: 0; }
+.msg-content strong { font-weight: 600; color: rgb(15 23 42); }
+.dark .msg-content strong { color: rgb(248 250 252); }
+.msg-content em { font-style: italic; }
+.msg-content ul, .msg-content ol { margin: 0.5rem 0; padding-left: 1.5rem; }
+.msg-content li { margin: 0.2rem 0; }
+.msg-content code {
+  background: rgb(241 245 249);
+  color: rgb(190 24 93);
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  font-family: 'SF Mono', Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+}
+.dark .msg-content code {
+  background: rgb(30 41 59);
+  color: rgb(244 114 182);
+}
+.msg-content pre {
+  background: rgb(15 23 42);
+  color: rgb(241 245 249);
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.msg-content pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+.msg-content h1, .msg-content h2, .msg-content h3 {
+  font-weight: 600;
+  margin: 1rem 0 0.5rem 0;
+}
+.msg-content h1 { font-size: 1.25rem; }
+.msg-content h2 { font-size: 1.125rem; }
+.msg-content h3 { font-size: 1rem; }
+.msg-content a {
+  color: rgb(102 126 234);
+  text-decoration: underline;
+  text-decoration-color: rgba(102, 126, 234, 0.4);
+}
+.msg-content a:hover { text-decoration-color: currentColor; }
+.msg-content blockquote {
+  border-left: 3px solid rgb(226 232 240);
+  padding-left: 0.75rem;
+  margin: 0.5rem 0;
+  color: rgb(100 116 139);
+}
+.dark .msg-content blockquote {
+  border-left-color: rgb(71 85 105);
+  color: rgb(148 163 184);
+}
+
+
+/* ── Attached image in user message ─────────────────────────────────── */
+.msg-image {
+  max-width: 260px;
+  border-radius: 0.75rem;
+  margin-top: 0.5rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+
+/* ── Meta row (confidence, sources, reasoning) ─────────────────────── */
+.msg-meta {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+.badge-high      { background: rgb(220 252 231); color: rgb(22 101 52); }
+.badge-medium    { background: rgb(254 243 199); color: rgb(133 77 14); }
+.badge-low       { background: rgb(254 226 226); color: rgb(153 27 27); }
+.badge-uncertain { background: rgb(241 245 249); color: rgb(71 85 105); }
+.dark .badge-high      { background: rgba(34, 197, 94, 0.15); color: rgb(134 239 172); }
+.dark .badge-medium    { background: rgba(234, 179, 8, 0.15); color: rgb(253 224 71); }
+.dark .badge-low       { background: rgba(239, 68, 68, 0.15); color: rgb(252 165 165); }
+.dark .badge-uncertain { background: rgba(100, 116, 139, 0.15); color: rgb(203 213 225); }
+
+
+/* ── Collapsible expander (sources, reasoning) ─────────────────────── */
+.expander {
+  border: 1px solid rgb(226 232 240);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+}
+.expander summary {
+  cursor: pointer;
+  padding: 0.45rem 0.75rem;
+  font-weight: 500;
+  color: rgb(71 85 105);
+  list-style: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.expander summary::-webkit-details-marker { display: none; }
+.expander summary::before {
+  content: '▸';
+  font-size: 0.65rem;
+  transition: transform 0.15s;
+}
+.expander[open] summary::before { transform: rotate(90deg); }
+.expander[open] summary { border-bottom: 1px solid rgb(226 232 240); }
+.expander .content {
+  padding: 0.6rem 0.85rem;
+  color: rgb(51 65 85);
+  line-height: 1.5;
+}
+.dark .expander { border-color: rgb(51 65 85); }
+.dark .expander[open] summary { border-bottom-color: rgb(51 65 85); }
+.dark .expander summary { color: rgb(148 163 184); }
+.dark .expander .content { color: rgb(203 213 225); }
+
+
+/* ── Listen & regenerate buttons on assistant messages ──────────────── */
+.msg-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+  color: rgb(100 116 139);
+  transition: all 0.15s;
+  border: 1px solid transparent;
+}
+.msg-action:hover {
+  background: rgb(241 245 249);
+  color: rgb(30 41 59);
+  border-color: rgb(226 232 240);
+}
+.dark .msg-action { color: rgb(148 163 184); }
+.dark .msg-action:hover {
+  background: rgb(30 41 59);
+  color: rgb(226 232 240);
+  border-color: rgb(51 65 85);
+}
+
+
+/* ── Status line (during streaming) ─────────────────────────────────── */
+.status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: rgb(102 126 234);
+  padding: 0.3rem 0.7rem;
+  background: rgba(102, 126, 234, 0.08);
+  border-radius: 999px;
+  margin-bottom: 0.4rem;
+}
+.status-line .spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+
+/* ── Typing dots ────────────────────────────────────────────────────── */
+.typing-dots {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+}
+.typing-dots span {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: rgb(148 163 184);
+  animation: typingBounce 1.4s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30%           { transform: translateY(-6px); opacity: 1; }
+}
+
+
+/* ── Cursor blink at end of streaming token ─────────────────────────── */
+.cursor {
+  display: inline-block;
+  width: 8px;
+  height: 1.1em;
+  background: currentColor;
+  vertical-align: text-bottom;
+  margin-left: 1px;
+  animation: blink 1s steps(2) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+
+/* ── Status strip (voice/image preview above input) ─────────────────── */
+.strip-card {
+  background: white;
+  border: 1px solid rgb(226 232 240);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+  animation: fadeIn 0.2s ease-out;
+}
+.dark .strip-card {
+  background: rgb(30 41 59);
+  border-color: rgb(51 65 85);
+}
+.strip-card img {
+  width: 44px; height: 44px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+
+
+/* ── Toast notifications ────────────────────────────────────────────── */
+.toast {
+  pointer-events: auto;
+  background: white;
+  border: 1px solid rgb(226 232 240);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+  min-width: 260px;
+  max-width: 360px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  animation: slideInRight 0.25s ease-out;
+}
+.dark .toast {
+  background: rgb(30 41 59);
+  border-color: rgb(51 65 85);
+  color: rgb(226 232 240);
+}
+.toast.success { border-left: 3px solid rgb(34 197 94); }
+.toast.error   { border-left: 3px solid rgb(239 68 68); }
+.toast.info    { border-left: 3px solid rgb(102 126 234); }
+.toast.warning { border-left: 3px solid rgb(234 179 8); }
+.toast.leaving { animation: slideOutRight 0.2s ease-in forwards; }
+@keyframes slideInRight  { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideOutRight { to   { transform: translateX(120%); opacity: 0; } }
+
+
+/* ── Image gen output image ─────────────────────────────────────────── */
+.gen-image {
+  max-width: 100%;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  margin-top: 0.75rem;
+}
+
+
+/* ── Recording pulse for voice button ───────────────────────────────── */
+@keyframes pulseSoft {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  50%      { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+
+
+/* ── Dark-mode input styling ────────────────────────────────────────── */
+.dark select, .dark input[type="text"], .dark input[type="range"], .dark textarea {
+  color: rgb(226 232 240);
+}
+.dark .suggestion-chip { color: rgb(226 232 240); }
+
+
+/* ── fadeIn keyframe (duplicated for global access) ─────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+
+/* ── Hide scrollbar utility for mobile overlay ──────────────────────── */
+.no-scroll { overflow: hidden; }
